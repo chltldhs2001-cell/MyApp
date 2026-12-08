@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>심사보고서 도우미</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- 상단: 앱 이름과 탭 3개 -->
+  <header class="topbar">
+    <h1 class="app-name">심사보고서 도우미</h1>
+    <nav class="tabs" role="tablist">
+      <button class="tab is-active" data-tab="compare" role="tab">변경점 비교</button>
+      <button class="tab" data-tab="check" role="tab">문장 점검</button>
+      <button class="tab" data-tab="rules" role="tab">스타일 규칙</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ① 변경점 비교 -->
+    <section class="screen" id="screen-compare">
+      <div class="upload-row">
+        <label class="dropzone" data-slot="old" data-error-box="compare-error">
+          <input type="file" accept=".pptx,.pdf" hidden>
+          <span class="dropzone-title">이전 파일</span>
+          <span class="dropzone-file">끌어다 놓거나 눌러서 선택 (.pptx, .pdf)</span>
+        </label>
+        <label class="dropzone" data-slot="new" data-error-box="compare-error">
+          <input type="file" accept=".pptx,.pdf" hidden>
+          <span class="dropzone-title">새 파일</span>
+          <span class="dropzone-file">끌어다 놓거나 눌러서 선택 (.pptx, .pdf)</span>
+        </label>
+        <div class="action-col">
+          <button class="btn btn-primary" id="btn-compare" disabled>비교하기</button>
+          <span class="busy" id="compare-busy" hidden><span class="progress"></span>처리 중…</span>
+        </div>
+      </div>
+
+      <div class="result" id="compare-result">
+        <div class="error-band" id="compare-error" hidden></div>
+        <p class="empty-state" id="compare-empty">이전 파일과 새 파일을 올려 주세요. PPT끼리 비교하면 가장 정확합니다.</p>
+        <div id="compare-output" hidden>
+          <div class="warning-band" id="pdf-warning" hidden>PDF가 포함된 비교입니다. PDF는 글자 순서가 섞일 수 있어 결과가 덜 정확할 수 있습니다. 원문과 최종 확인하세요. 정확한 비교는 PPT끼리 하세요.</div>
+          <p class="summary" id="compare-summary"></p>
+          <div class="filters" id="compare-filters">
+            <button class="filter is-active" data-filter="all">전체</button>
+            <button class="filter" data-filter="number">숫자</button>
+            <button class="filter" data-filter="sentence">문장</button>
+          </div>
+          <p class="empty-state" id="compare-nochange" hidden>두 파일에서 바뀐 내용이 없습니다.</p>
+          <div id="compare-list"></div>
+        </div>
+      </div>
+
+      <!-- 반영 영역: 비교 후 나타남 -->
+      <div class="reflect" id="reflect-area" hidden>
+        <div class="error-band" id="reflect-error" hidden></div>
+        <div class="error-band error-with-action" id="reflect-ai-error" hidden>
+          <span>제안을 만들지 못했습니다. 잠시 후 다시 시도해 주세요</span>
+          <button class="btn btn-small" id="btn-reflect-retry">다시 시도</button>
+        </div>
+        <div class="upload-row">
+          <label class="dropzone" data-slot="report" data-error-box="reflect-error">
+            <input type="file" accept=".docx" hidden>
+            <span class="dropzone-title">심사보고서(.docx) 올리기</span>
+            <span class="dropzone-file">끌어다 놓거나 눌러서 선택 (.docx)</span>
+          </label>
+          <div class="action-col">
+            <button class="btn btn-primary" id="btn-reflect" disabled>반영 위치 찾기</button>
+            <span class="busy" id="reflect-busy" hidden><span class="progress"></span>처리 중…</span>
+          </div>
+        </div>
+        <div id="reflect-output" hidden>
+          <div class="warning-band demo-band" id="reflect-demo" hidden>API 키가 없어 AI 대신 예시 제안을 보여 줍니다. 실제 AI 결과가 아닙니다.</div>
+          <div id="reflect-list"></div>
+          <div class="sticky-bar">
+            <button class="btn btn-primary" id="btn-reflect-download">수정본 워드 내려받기 (<span id="reflect-selected">0</span>건)</button>
+            <span class="busy" id="reflect-download-busy" hidden><span class="progress"></span>처리 중…</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ② 문장 점검 -->
+    <section class="screen" id="screen-check" hidden>
+      <div class="check-input">
+        <div class="input-area">
+          <div class="subtabs">
+            <button class="subtab is-active" data-input="upload">워드 올리기</button>
+            <button class="subtab" data-input="paste">글 붙여넣기</button>
+          </div>
+          <div class="input-panel" id="input-upload">
+            <label class="dropzone" data-slot="check" data-error-box="check-error">
+              <input type="file" accept=".docx" hidden>
+              <span class="dropzone-title">심사보고서</span>
+              <span class="dropzone-file">끌어다 놓거나 눌러서 선택 (.docx)</span>
+            </label>
+          </div>
+          <div class="input-panel" id="input-paste" hidden>
+            <textarea id="paste-text" rows="10"></textarea>
+          </div>
+        </div>
+        <div class="check-actions">
+          <button class="btn btn-primary" id="btn-check" disabled>점검하기</button>
+          <span class="busy" id="check-busy" hidden><span class="progress"></span>처리 중…</span>
+          <a href="#" class="rules-link" id="rules-link">적용 규칙: <span id="enabled-count">-</span>개 켜짐 (규칙 관리)</a>
+        </div>
+      </div>
+
+      <div class="result" id="check-result">
+        <div class="error-band" id="check-error" hidden></div>
+        <p class="empty-state" id="check-empty">점검할 심사보고서를 올리거나 글을 붙여 넣어 주세요.</p>
+        <div id="check-output" hidden>
+          <div class="warning-band" id="check-demo" hidden>API 키가 없어 AI 대신 예시 제안을 보여 줍니다. 실제 AI 결과가 아닙니다.</div>
+          <div class="error-band error-with-action" id="ai-error" hidden>
+            <span>AI 점검을 하지 못했습니다</span>
+            <button class="btn btn-small" id="btn-ai-retry">다시 시도</button>
+          </div>
+          <div class="check-columns">
+            <div class="check-body" id="check-body"></div>
+            <div class="check-issues">
+              <p class="summary" id="check-summary"></p>
+              <p class="empty-state" id="check-noissue" hidden>켜진 규칙 기준으로 고칠 문장이 없습니다.</p>
+              <div id="issue-list"></div>
+            </div>
+          </div>
+          <div class="sticky-bar" id="check-download-bar" hidden>
+            <button class="btn btn-primary" id="btn-check-download">수정본 워드 내려받기 (<span id="check-selected">0</span>건)</button>
+            <span class="busy" id="download-busy" hidden><span class="progress"></span>처리 중…</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ③ 스타일 규칙 -->
+    <section class="screen" id="screen-rules" hidden>
+      <div class="rules-head">
+        <h2>상사 스타일 규칙</h2>
+        <button class="btn btn-primary" id="btn-add-rule">규칙 추가</button>
+      </div>
+      <div class="error-band" id="rules-error" hidden></div>
+      <table class="rules-table">
+        <thead>
+          <tr>
+            <th>사용</th>
+            <th>이름</th>
+            <th>종류</th>
+            <th>설명</th>
+            <th>기준값</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="rules-body"></tbody>
+      </table>
+      <p class="empty-state" id="rules-empty" hidden>규칙이 없습니다. 상사가 자주 하는 지적을 규칙으로 추가해 보세요.</p>
+
+      <!-- [규칙 추가]·[수정] 입력창 -->
+      <dialog class="dialog" id="rule-dialog">
+        <form method="dialog" id="rule-form">
+          <h3 id="rule-dialog-title">규칙 추가</h3>
+          <div class="error-band" id="rule-dialog-error" hidden></div>
+          <label class="field">
+            <span>이름</span>
+            <input type="text" id="rule-name" maxlength="50">
+          </label>
+          <label class="field">
+            <span>설명</span>
+            <textarea id="rule-description" rows="3" placeholder="예: 결론을 첫 문장에 쓴다"></textarea>
+          </label>
+          <label class="field" id="rule-threshold-field">
+            <span>기준값</span>
+            <input type="number" id="rule-threshold" min="1" step="1">
+          </label>
+          <div class="dialog-actions">
+            <button type="submit" class="btn btn-primary" id="btn-rule-save" disabled>저장</button>
+            <button type="button" class="btn" id="btn-rule-cancel">취소</button>
+          </div>
+        </form>
+      </dialog>
+
+      <!-- [삭제] 확인 -->
+      <dialog class="dialog" id="delete-dialog">
+        <p>이 규칙을 삭제할까요?</p>
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-primary" id="btn-delete-confirm">삭제</button>
+          <button type="button" class="btn" id="btn-delete-cancel">취소</button>
+        </div>
+      </dialog>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

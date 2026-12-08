@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+python-multipart
+python-dotenv
+anthropic
+python-pptx
+pdfplumber
+python-docx
+lxml
+pytest
+httpx
