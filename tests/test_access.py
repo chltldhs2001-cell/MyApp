@@ -16,8 +16,8 @@ def client(tmp_path, monkeypatch):
 
 
 def test_default_code_is_hashed():
-    assert access.code_hash("daishin") == access.DEFAULT_CODE_HASH
-    assert access.code_hash(" daishin ") == access.DEFAULT_CODE_HASH
+    assert access.code_hash("0131") == access.DEFAULT_CODE_HASH
+    assert access.code_hash(" 0131 ") == access.DEFAULT_CODE_HASH
 
 
 def test_api_needs_code(client):
@@ -39,7 +39,7 @@ def test_wrong_code(client):
 
 
 def test_right_code_sets_cookie(client):
-    response = client.post("/api/access", json={"code": "daishin"})
+    response = client.post("/api/access", json={"code": "0131"})
     assert response.json() == {"ok": True, "data": {"granted": True}}
     cookie = response.headers["set-cookie"]
     assert "HttpOnly" in cookie and "Max-Age=2592000" in cookie
@@ -48,7 +48,7 @@ def test_right_code_sets_cookie(client):
 
 
 def test_changed_code_needs_new_entry(client, monkeypatch):
-    client.post("/api/access", json={"code": "daishin"})
+    client.post("/api/access", json={"code": "0131"})
     monkeypatch.setenv("ACCESS_CODE", "새코드")
     assert client.get("/api/rules").status_code == 401
     assert client.post("/api/access", json={"code": "새코드"}).json()["ok"] is True
