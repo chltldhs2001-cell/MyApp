@@ -111,6 +111,7 @@ def get_rules():
 # ---------- F4 스타일 규칙 관리 ----------
 
 MSG_SAVE_FAILED = "저장하지 못했습니다. 다시 시도해 주세요."
+MSG_RULE_PASSWORD_WRONG = "비밀번호가 맞지 않습니다"
 
 
 @app.exception_handler(RequestValidationError)
@@ -125,6 +126,7 @@ class RuleIn(BaseModel):
     name: str
     description: str
     threshold: int | None = None
+    password: str | None = None  # 수정할 때만 필요
 
 
 class EnabledIn(BaseModel):
@@ -157,7 +159,9 @@ def post_rule(body: RuleIn):
 
 @app.put("/api/rules/{rule_id}")
 def put_rule(rule_id: int, body: RuleIn):
-    """규칙 수정 (이름, 설명, 자동 규칙의 기준값)."""
+    """규칙 수정 (이름, 설명, 자동 규칙의 기준값). 비밀번호가 맞아야 한다."""
+    if not access.check_rule_password(body.password):
+        return fail(MSG_RULE_PASSWORD_WRONG, status=403)
     rule = db.get_rule(rule_id)
     cleaned = clean_rule_input(body)
     if rule is None or cleaned is None:
@@ -176,9 +180,6 @@ def patch_rule_enabled(rule_id: int, body: EnabledIn):
     return ok(rule) if rule else fail(MSG_SAVE_FAILED)
 
 
-MSG_DELETE_PASSWORD_WRONG = "비밀번호가 맞지 않습니다"
-
-
 class DeleteIn(BaseModel):
     password: str
 
@@ -187,8 +188,8 @@ class DeleteIn(BaseModel):
 def delete_rule(rule_id: int, body: DeleteIn):
     """규칙 삭제. 비밀번호가 맞아야 한다.
     자동 규칙(기본 2개)은 다시 만들 방법이 없어 지우지 못한다 (끄기만 가능)."""
-    if not access.check_delete_password(body.password):
-        return fail(MSG_DELETE_PASSWORD_WRONG, status=403)
+    if not access.check_rule_password(body.password):
+        return fail(MSG_RULE_PASSWORD_WRONG, status=403)
     rule = db.get_rule(rule_id)
     if rule is None or rule["kind"] == "auto":
         return fail(MSG_SAVE_FAILED)

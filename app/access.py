@@ -46,13 +46,15 @@ def has_access(cookie_value: str | None) -> bool:
     return bool(cookie_value) and hmac.compare_digest(cookie_value, cookie_token())
 
 
-# ---------- 규칙 삭제 비밀번호 ----------
-# 환경 변수 DELETE_PASSWORD로 바꿀 수 있다. 없으면 기본 비밀번호(해시만 저장).
+# ---------- 규칙 수정·삭제 비밀번호 ----------
+# 환경 변수 DELETE_PASSWORD로 바꿀 수 있다 (수정에도 같은 비밀번호). 없으면 기본 비밀번호(해시만 저장).
 
 DEFAULT_DELETE_HASH = "b5ac8ff9fde613ff3122ffcab1cb500a6a18aa1464ca10d69a0b2e7c690a79d2"
 
 
-def check_delete_password(password: str) -> bool:
+def check_rule_password(password: str | None) -> bool:
+    if password is None:
+        return False
     configured = os.environ.get("DELETE_PASSWORD", "").strip()
     expected = code_hash(configured) if configured else DEFAULT_DELETE_HASH
     return hmac.compare_digest(code_hash(password), expected)

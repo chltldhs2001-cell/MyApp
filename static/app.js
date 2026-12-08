@@ -903,6 +903,8 @@ function openRuleDialog(rule) {
   document.getElementById("rule-description").value = rule ? rule.description : "";
   document.getElementById("rule-threshold").value = needsThreshold(rule) ? rule.threshold : "";
   document.getElementById("rule-threshold-field").hidden = !needsThreshold(rule);
+  document.getElementById("rule-password").value = "";
+  document.getElementById("rule-password-field").hidden = !rule;  // 수정할 때만 비밀번호
   updateRuleSaveButton();
   document.getElementById("rule-dialog").showModal();
 }
@@ -912,13 +914,15 @@ function ruleFormValues() {
     name: document.getElementById("rule-name").value.trim(),
     description: document.getElementById("rule-description").value.trim(),
     threshold: parseInt(document.getElementById("rule-threshold").value, 10),
+    password: document.getElementById("rule-password").value,
   };
 }
 
 function updateRuleSaveButton() {
-  const { name, description, threshold } = ruleFormValues();
+  const { name, description, threshold, password } = ruleFormValues();
   const thresholdOk = !needsThreshold(editingRule) || threshold >= 1;
-  document.getElementById("btn-rule-save").disabled = !(name && description && thresholdOk);
+  const passwordOk = !editingRule || password.trim() !== "";
+  document.getElementById("btn-rule-save").disabled = !(name && description && thresholdOk && passwordOk);
 }
 
 async function saveRule(event) {
@@ -926,6 +930,7 @@ async function saveRule(event) {
   const values = ruleFormValues();
   const body = { name: values.name, description: values.description };
   if (needsThreshold(editingRule)) body.threshold = values.threshold;
+  if (editingRule) body.password = values.password;
   const save = document.getElementById("btn-rule-save");
   save.disabled = true;
   const result = editingRule
@@ -934,6 +939,7 @@ async function saveRule(event) {
   updateRuleSaveButton();
   if (!result.ok) {
     showError("rule-dialog-error", result.message);
+    if (result.message === MSG_DELETE_PASSWORD_WRONG) document.getElementById("rule-password").select();
     return;
   }
   document.getElementById("rule-dialog").close();
@@ -974,7 +980,7 @@ async function confirmDelete(event) {
 function setupRules() {
   document.getElementById("btn-add-rule").addEventListener("click", () => openRuleDialog(null));
   document.getElementById("rule-form").addEventListener("submit", saveRule);
-  ["rule-name", "rule-description", "rule-threshold"].forEach((id) => {
+  ["rule-name", "rule-description", "rule-threshold", "rule-password"].forEach((id) => {
     document.getElementById(id).addEventListener("input", updateRuleSaveButton);
   });
   document.getElementById("btn-rule-cancel").addEventListener("click", () => document.getElementById("rule-dialog").close());
