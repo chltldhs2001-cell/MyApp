@@ -32,3 +32,17 @@ def test_deleted_rules_are_not_reinserted(tmp_path):
         conn.execute("DELETE FROM rules")
     db.init_db(path)
     assert db.list_rules(path) == []
+
+
+def test_missing_file_is_recreated_without_init(tmp_path):
+    # 버셀처럼 DB 파일이 사라져도 첫 조회에서 기본 규칙이 다시 생긴다
+    path = tmp_path / "gone.db"
+    assert len(db.list_rules(path)) == 4
+
+
+def test_vercel_uses_tmp(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    assert db.default_db_path().as_posix() == "/tmp/app.db"
+    monkeypatch.delenv("VERCEL")
+    assert db.default_db_path().name == "app.db"
+    assert db.default_db_path().parent.name == "data"

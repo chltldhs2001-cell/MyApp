@@ -1,11 +1,19 @@
 """SQLite 연결, 테이블 생성, 기본 규칙 입력."""
 
+import os
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-DB_PATH = Path(__file__).resolve().parent.parent / "data" / "app.db"
+def default_db_path() -> Path:
+    """DB 파일 위치. 버셀에서는 쓰기 가능한 /tmp를 쓴다 (서버가 다시 뜨면 초기화됨)."""
+    if os.environ.get("VERCEL"):
+        return Path("/tmp/app.db")
+    return Path(__file__).resolve().parent.parent / "data" / "app.db"
+
+
+DB_PATH = default_db_path()
 
 # 스키마 버전 (PRAGMA user_version). 0이면 첫 실행이다.
 SCHEMA_VERSION = 1
@@ -64,10 +72,14 @@ def connect(db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
     """
     db_path = db_path or DB_PATH
     db_path.parent.mkdir(parents=True, exist_ok=True)
+    is_new = not db_path.exists()
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     try:
         with conn:
+            # 파일이 지워졌으면(버셀 /tmp 등) 테이블과 기본 규칙을 다시 만든다
+            if is_new:
+                ensure_schema(conn)
             yield conn
     finally:
         conn.close()
@@ -76,11 +88,16 @@ def connect(db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
 def init_db(db_path: Path | None = None) -> None:
     """테이블을 만들고, 첫 실행이면 기본 규칙을 넣는다."""
     with connect(db_path) as conn:
-        version = conn.execute("PRAGMA user_version").fetchone()[0]
-        conn.execute(CREATE_RULES_SQL)
-        if version == 0:
-            insert_default_rules(conn)
-            conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+        ensure_schema(conn)
+
+
+def ensure_schema(conn: sqlite3.Connection) -> None:
+    """테이블이 없으면 만들고, 첫 실행이면 기본 규칙을 넣는다."""
+    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    conn.execute(CREATE_RULES_SQL)
+    if version == 0:
+        insert_default_rules(conn)
+        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
 def insert_default_rules(conn: sqlite3.Connection) -> None:
