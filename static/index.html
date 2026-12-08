@@ -240,6 +240,19 @@
     </section>
   </main>
 
+  <!-- 사용 코드 화면: 필요할 때 전체 화면으로 덮는다 -->
+  <div class="gate" id="gate" hidden>
+    <form class="gate-card" id="gate-form" autocomplete="off">
+      <span class="gate-mark"></span>
+      <p class="hero-kicker">심사보고서 도우미</p>
+      <h2 class="gate-title">사용 코드를 입력해 주세요</h2>
+      <span class="hero-line gate-line"></span>
+      <input type="password" class="gate-input" id="gate-code" placeholder="사용 코드" aria-label="사용 코드">
+      <div class="error-band gate-error" id="gate-error" hidden></div>
+      <button type="submit" class="btn btn-primary gate-button" id="btn-gate" disabled>입장</button>
+    </form>
+  </div>
+
   <script src="/app.js"></script>
 </body>
 </html>

@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from app import ai, compare, db, docx_tracked, draft, extract, style_check
+from app import access, ai, compare, db, docx_tracked, draft, extract, style_check
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +55,51 @@ async def on_unexpected_error(request: Request, error: Exception):
     """예상하지 못한 오류도 JSON 형식으로 돌려준다. 파일 내용·키는 로그에 남기지 않는다."""
     logger.error("처리 중 오류: %s %s (%s)", request.method, request.url.path, type(error).__name__)
     return fail(MSG_SERVER_ERROR, status=500)
+
+
+# ---------- 사용 코드 ----------
+
+MSG_ACCESS_REQUIRED = "사용 코드를 입력해 주세요"
+MSG_ACCESS_WRONG = "사용 코드가 맞지 않습니다"
+ACCESS_PATH = "/api/access"
+
+
+@app.middleware("http")
+async def require_access(request: Request, call_next):
+    """사용 코드를 확인하지 않은 요청은 API를 쓰지 못한다 (화면 파일은 열림)."""
+    path = request.url.path
+    if path.startswith("/api/") and path != ACCESS_PATH:
+        if not access.has_access(request.cookies.get(access.COOKIE_NAME)):
+            return fail(MSG_ACCESS_REQUIRED, status=401)
+    return await call_next(request)
+
+
+class AccessIn(BaseModel):
+    code: str
+
+
+@app.get(ACCESS_PATH)
+def get_access(request: Request):
+    """이미 코드를 확인했는지 (화면이 처음 열릴 때 묻는다)."""
+    return ok({"granted": access.has_access(request.cookies.get(access.COOKIE_NAME))})
+
+
+@app.post(ACCESS_PATH)
+def post_access(body: AccessIn, request: Request):
+    """코드가 맞으면 30일 동안 기억하는 쿠키를 준다."""
+    if not access.check_code(body.code):
+        return fail(MSG_ACCESS_WRONG, status=401)
+    response = JSONResponse(ok({"granted": True}))
+    response.set_cookie(
+        access.COOKIE_NAME, access.cookie_token(), max_age=access.COOKIE_MAX_AGE,
+        httponly=True, samesite="lax", secure=is_https(request),
+    )
+    return response
+
+
+def is_https(request: Request) -> bool:
+    """버셀처럼 앞단 서버를 거쳐도 https인지 안다."""
+    return request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
 
 
 @app.get("/api/rules")

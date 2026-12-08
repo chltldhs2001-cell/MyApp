@@ -31,6 +31,74 @@ function setupTabs() {
   });
 }
 
+// ---------- 사용 코드 ----------
+
+const MSG_ACCESS_WRONG = "사용 코드가 맞지 않습니다";
+
+// 모든 API 호출은 이 함수를 거친다. 사용 코드가 필요하다는 응답(401)이면 코드 화면을 띄운다.
+async function apiFetch(url, options) {
+  const response = await fetch(url, options);
+  if (response.status === 401 && url !== "/api/access") showGate();
+  return response;
+}
+
+function showGate() {
+  document.getElementById("gate").hidden = false;
+  document.body.classList.add("is-locked");
+  document.getElementById("gate-code").focus();
+}
+
+function hideGate() {
+  document.getElementById("gate").hidden = true;
+  document.body.classList.remove("is-locked");
+}
+
+async function submitGate(event) {
+  event.preventDefault();
+  const input = document.getElementById("gate-code");
+  const button = document.getElementById("btn-gate");
+  hideError("gate-error");
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/access", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: input.value }),
+    });
+    const result = await response.json();
+    if (!result.ok) throw new Error(result.message);
+    hideGate();
+    input.value = "";
+    loadRules();
+  } catch {
+    showError("gate-error", MSG_ACCESS_WRONG);
+    input.select();
+  } finally {
+    button.disabled = input.value.trim() === "";
+  }
+}
+
+async function checkAccess() {
+  try {
+    const result = await fetch("/api/access").then((r) => r.json());
+    if (result.ok && result.data.granted) {
+      loadRules();
+      return;
+    }
+  } catch {
+    // 서버에 연결하지 못하면 코드 화면을 띄운다
+  }
+  showGate();
+}
+
+function setupGate() {
+  const input = document.getElementById("gate-code");
+  input.addEventListener("input", () => {
+    document.getElementById("btn-gate").disabled = input.value.trim() === "";
+  });
+  document.getElementById("gate-form").addEventListener("submit", submitGate);
+}
+
 // ---------- 업로드 칸 ----------
 
 function fileFormat(file) {
@@ -103,7 +171,7 @@ function setBusy(buttonId, busyId, busy) {
 }
 
 async function postForm(url, formData) {
-  const response = await fetch(url, { method: "POST", body: formData });
+  const response = await apiFetch(url, { method: "POST", body: formData });
   return response.json();
 }
 
@@ -125,7 +193,7 @@ async function runDraft() {
   form.append("template_file", files.draftTemplate);
   const used = { ppt: files.draftPpt, template: files.draftTemplate };
   try {
-    const response = await fetch("/api/draft", { method: "POST", body: form });
+    const response = await apiFetch("/api/draft", { method: "POST", body: form });
     const result = await response.json();
     if (result.ok) {
       draftTemplate = used.template;
@@ -196,7 +264,7 @@ async function downloadDraft() {
   form.append("content", JSON.stringify(draftData));
   form.append("ppt_name", draftPptName);
   try {
-    const response = await fetch("/api/draft/docx", { method: "POST", body: form });
+    const response = await apiFetch("/api/draft/docx", { method: "POST", body: form });
     if (!response.ok) {
       const result = await response.json();
       showError("draft-error", result.message || MSG_DRAFT_DOWNLOAD_FAILED);
@@ -391,7 +459,7 @@ async function runReflect() {
   form.append("changes", JSON.stringify(changes));
   const usedFile = files.report;
   try {
-    const response = await fetch("/api/reflect", { method: "POST", body: form });
+    const response = await apiFetch("/api/reflect", { method: "POST", body: form });
     const result = await response.json();
     if (result.ok) {
       reflectFile = usedFile;
@@ -685,7 +753,7 @@ async function downloadTracked(file, edits, buttonId, busyId, errorBoxId) {
   form.append("file", file);
   form.append("edits", JSON.stringify(edits));
   try {
-    const response = await fetch("/api/docx/tracked", { method: "POST", body: form });
+    const response = await apiFetch("/api/docx/tracked", { method: "POST", body: form });
     if (!response.ok) {
       const result = await response.json();
       showError(errorBoxId, result.message || MSG_DOWNLOAD_FAILED);
@@ -744,7 +812,7 @@ async function requestJson(method, url, body) {
   const options = { method, headers: { "Content-Type": "application/json" } };
   if (body !== undefined) options.body = JSON.stringify(body);
   try {
-    const response = await fetch(url, options);
+    const response = await apiFetch(url, options);
     return await response.json();
   } catch {
     return { ok: false, message: MSG_SAVE_FAILED };
@@ -907,4 +975,5 @@ setupReflect();
 setupCheck();
 setupRules();
 document.querySelectorAll(".dropzone").forEach(setupDropzone);
-loadRules();
+setupGate();
+checkAccess();  // 코드를 확인했으면 규칙을 불러오고, 아니면 코드 화면

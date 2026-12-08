@@ -25,6 +25,7 @@ app/
   ai.py            # F2, F3, F5 AI 호출 (AI 호출은 이 파일에서만)
   docx_tracked.py  # 변경 내용 추적 워드 생성
   draft.py         # F5 양식 읽기, 초안 워드 생성 (AI 없음)
+  access.py        # 사용 코드 확인 (코드는 해시만 저장, ACCESS_CODE로 변경)
 static/            # index.html, style.css, app.js
 data/              # app.db (git 제외)
 tests/             # 더미 자료와 테스트

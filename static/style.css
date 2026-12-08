@@ -784,6 +784,78 @@ input[type=checkbox] { accent-color: var(--navy); width: 15px; height: 15px; }
 }
 .switch input:checked + span { background: var(--gold-grad); box-shadow: 0 0 10px rgba(201, 162, 75, 0.45); }
 
+/* ---------- 사용 코드 화면 ---------- */
+body.is-locked { overflow: hidden; }
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(900px 500px at 80% 0%, rgba(201, 162, 75, 0.25), transparent 60%),
+    radial-gradient(800px 600px at 0% 100%, rgba(86, 118, 196, 0.35), transparent 60%),
+    linear-gradient(160deg, #1d2b4c 0%, #131d34 50%, #0d1424 100%);
+}
+.gate::before {
+  content: "";
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  right: -120px;
+  top: -200px;
+  border-radius: 50%;
+  background: rgba(236, 213, 154, 0.22);
+  filter: blur(70px);
+  animation: float-a 14s ease-in-out infinite alternate;
+}
+.gate-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 380px;
+  max-width: 100%;
+  padding: 40px 36px 34px;
+  border: 1px solid rgba(236, 213, 154, 0.25);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.12) inset;
+  text-align: center;
+  animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.gate-mark {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background: var(--icon-mark-navy) center / 28px no-repeat, var(--gold-grad);
+  box-shadow: 0 10px 30px rgba(201, 162, 75, 0.45);
+}
+.gate-title { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: #fff; }
+.gate-line { margin: 14px auto 26px; }
+.gate-input {
+  width: 100%;
+  padding: 13px 16px;
+  border: 1px solid rgba(236, 213, 154, 0.35);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  font: inherit;
+  font-size: 15px;
+  text-align: center;
+  letter-spacing: 2px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.gate-input::placeholder { letter-spacing: 0; color: #9aa1ad; }
+.gate-input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 4px rgba(201, 162, 75, 0.25); }
+.gate-error { width: 100%; margin: 12px 0 0; text-align: left; animation: shake 0.35s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.gate-button { width: 100%; margin-top: 16px; padding: 12px; font-size: 15px; }
+
 /* 움직임을 줄이도록 설정한 경우 애니메이션을 끈다 */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
