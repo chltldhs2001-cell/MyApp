@@ -18,13 +18,22 @@
     </nav>
   </header>
 
+  <!-- 상단 그라데이션 영역: 선택한 탭 이름 -->
+  <div class="hero" aria-hidden="true">
+    <div class="hero-inner">
+      <p class="hero-kicker">심사보고서 도우미</p>
+      <p class="hero-title" id="hero-title">변경점 비교</p>
+      <span class="hero-line"></span>
+    </div>
+  </div>
+
   <main>
     <!-- ⓪ 초안 작성 -->
     <section class="screen" id="screen-draft" hidden>
       <div class="upload-row">
         <label class="dropzone" data-slot="draftPpt" data-error-box="draft-error">
           <input type="file" accept=".pptx,.pdf" hidden>
-          <span class="dropzone-title">영업팀 PPT</span>
+          <span class="dropzone-title">영업팀 자료</span>
           <span class="dropzone-file">끌어다 놓거나 눌러서 선택 (.pptx, .pdf)</span>
         </label>
         <label class="dropzone" data-slot="draftTemplate" data-error-box="draft-error">

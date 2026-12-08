@@ -10,10 +10,19 @@ const KIND_LABEL = { auto: "자동", ai: "AI" };
 function showTab(name) {
   document.querySelectorAll(".tab").forEach((tab) => {
     tab.classList.toggle("is-active", tab.dataset.tab === name);
+    if (tab.dataset.tab === name) document.getElementById("hero-title").textContent = tab.textContent;
   });
   document.querySelectorAll(".screen").forEach((screen) => {
     screen.hidden = screen.id !== `screen-${name}`;
   });
+  replayEntrance(document.getElementById("hero-title"));
+}
+
+// 탭을 바꿀 때 제목 등장 애니메이션을 다시 보여 준다
+function replayEntrance(node) {
+  node.classList.remove("is-entering");
+  void node.offsetWidth;
+  node.classList.add("is-entering");
 }
 
 function setupTabs() {
