@@ -98,6 +98,11 @@
   - 첫 커밋 "심사보고서 도우미 v1: F1~F4 기능, 테스트, 더미 자료" (파일 36개). `.env`, `data/`, `.venv`는 제외, 비밀값 검사 이상 없음
   - `.gitattributes`로 텍스트 파일은 LF로 저장, pptx/docx/pdf는 바이너리로 처리
   - git은 PATH에 없음: `C:\Program Files\Git\cmd\git.exe`로 실행. 로그인은 Git Credential Manager(브라우저)
+- 버셀 배포 (실습용)
+  - 주소: https://my-app-ocxe.vercel.app (Vercel 프로젝트 `my-app-ocxe`, Hobby). GitHub `main`에 push하면 자동 재배포
+  - 진입점은 버셀이 `app/main.py`의 `app`을 자동 인식 (FastAPI 프리셋), 설정 파일 추가 없음
+  - 버셀에서는 DB를 `/tmp/app.db`에 둠 (`VERCEL` 환경 변수로 판단). 파일이 없으면 첫 연결 때 기본 규칙 4개를 다시 만듦
+  - 확인: 첫 화면, 규칙 목록, 문장 점검(예시 모드) 동작. 파일 업로드 비교는 배포본에서 아직 안 해 봄
 
 ## 진행 중
 - 없음 (사용자가 API 키 준비 중, 그동안 예시 모드로 동작)
@@ -107,6 +112,7 @@
 - 사용자가 `.env`에 `ANTHROPIC_API_KEY`를 넣으면 F2·F3 AI를 실제로 돌려 보기 (아직 실제 API 호출은 한 번도 안 함). 응답 시간이 길면 effort·처리 방식 조정
 
 ## 미해결 이슈
+- 버셀 배포본 한계: 규칙 추가·수정이 서버 재시작 때 초기화됨, 요청 크기 4.5MB 제한(큰 PPT 비교 불가), 로그인 없이 누구나 접속 가능 → 실제 자료·API 키를 넣기 전에 Deployment Protection 설정 필요
 - PC에 Python 3.10.7만 있음 (CLAUDE.md는 3.11+). 사용자가 3.11 설치 예정. 지금 코드는 3.10·3.11 모두에서 동작
 - PRD "기획 중 임의로 정한 것" 5개 항목 사용자 확인 필요 (앱 이름, 180자 기준, "으로" 전체 탐지, main 기능 F1, 기술 스택)
 - 기본 규칙의 "설명" 문장은 PRD 2장 상사 지적을 바탕으로 임의로 작성함 (AI 규칙 설명은 AI 점검 지시문이 됨)
