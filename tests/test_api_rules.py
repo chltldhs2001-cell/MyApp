@@ -67,16 +67,36 @@ def test_toggle_enabled(client):
     assert rules(client)[1]["enabled"] is False
 
 
+def delete(client, rule_id, password="0131"):
+    return client.request("DELETE", f"/api/rules/{rule_id}", json={"password": password})
+
+
 def test_delete_rule(client):
     rule_id = rules(client)[3]["id"]
-    assert client.delete(f"/api/rules/{rule_id}").json() == {"ok": True, "data": None}
+    assert delete(client, rule_id).json() == {"ok": True, "data": None}
     assert len(rules(client)) == 3
-    assert client.delete(f"/api/rules/{rule_id}").json() == FAILED
+    assert delete(client, rule_id).json() == FAILED
+
+
+def test_delete_needs_password(client):
+    rule_id = rules(client)[3]["id"]
+    response = delete(client, rule_id, password="1234")
+    assert response.status_code == 403
+    assert response.json() == {"ok": False, "message": "비밀번호가 맞지 않습니다"}
+    assert client.delete(f"/api/rules/{rule_id}").json() == FAILED  # 비밀번호 없음
+    assert len(rules(client)) == 4
+
+
+def test_delete_password_from_env(client, monkeypatch):
+    monkeypatch.setenv("DELETE_PASSWORD", "9999")
+    rule_id = rules(client)[3]["id"]
+    assert delete(client, rule_id).status_code == 403
+    assert delete(client, rule_id, password="9999").json()["ok"] is True
 
 
 def test_auto_rules_cannot_be_deleted(client):
     for rule in rules(client)[:2]:  # 문장 길이, "으로" 표현
-        assert client.delete(f"/api/rules/{rule['id']}").json() == FAILED
+        assert delete(client, rule["id"]).json() == FAILED
     assert len(rules(client)) == 4
 
 

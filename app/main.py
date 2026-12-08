@@ -176,9 +176,19 @@ def patch_rule_enabled(rule_id: int, body: EnabledIn):
     return ok(rule) if rule else fail(MSG_SAVE_FAILED)
 
 
+MSG_DELETE_PASSWORD_WRONG = "비밀번호가 맞지 않습니다"
+
+
+class DeleteIn(BaseModel):
+    password: str
+
+
 @app.delete("/api/rules/{rule_id}")
-def delete_rule(rule_id: int):
-    """규칙 삭제. 자동 규칙(기본 2개)은 다시 만들 방법이 없어 지우지 못한다 (끄기만 가능)."""
+def delete_rule(rule_id: int, body: DeleteIn):
+    """규칙 삭제. 비밀번호가 맞아야 한다.
+    자동 규칙(기본 2개)은 다시 만들 방법이 없어 지우지 못한다 (끄기만 가능)."""
+    if not access.check_delete_password(body.password):
+        return fail(MSG_DELETE_PASSWORD_WRONG, status=403)
     rule = db.get_rule(rule_id)
     if rule is None or rule["kind"] == "auto":
         return fail(MSG_SAVE_FAILED)

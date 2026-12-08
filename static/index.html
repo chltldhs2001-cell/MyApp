@@ -11,8 +11,8 @@
   <header class="topbar">
     <h1 class="app-name">심사보고서 도우미</h1>
     <nav class="tabs" role="tablist">
-      <button class="tab" data-tab="draft" role="tab">초안 작성</button>
-      <button class="tab is-active" data-tab="compare" role="tab">변경점 비교</button>
+      <button class="tab is-active" data-tab="draft" role="tab">초안 작성</button>
+      <button class="tab" data-tab="compare" role="tab">변경점 비교</button>
       <button class="tab" data-tab="check" role="tab">문장 점검</button>
       <button class="tab" data-tab="rules" role="tab">스타일 규칙</button>
     </nav>
@@ -22,14 +22,14 @@
   <div class="hero" aria-hidden="true">
     <div class="hero-inner">
       <p class="hero-kicker">심사보고서 도우미</p>
-      <p class="hero-title" id="hero-title">변경점 비교</p>
+      <p class="hero-title" id="hero-title">초안 작성</p>
       <span class="hero-line"></span>
     </div>
   </div>
 
   <main>
     <!-- ⓪ 초안 작성 -->
-    <section class="screen" id="screen-draft" hidden>
+    <section class="screen" id="screen-draft">
       <div class="upload-row">
         <label class="dropzone" data-slot="draftPpt" data-error-box="draft-error">
           <input type="file" accept=".pptx,.pdf" hidden>
@@ -69,7 +69,7 @@
     </section>
 
     <!-- ① 변경점 비교 -->
-    <section class="screen" id="screen-compare">
+    <section class="screen" id="screen-compare" hidden>
       <div class="upload-row">
         <label class="dropzone" data-slot="old" data-error-box="compare-error">
           <input type="file" accept=".pptx,.pdf" hidden>
@@ -186,7 +186,7 @@
     <!-- ③ 스타일 규칙 -->
     <section class="screen" id="screen-rules" hidden>
       <div class="rules-head">
-        <h2>상사 스타일 규칙</h2>
+        <h2>스타일 규칙</h2>
         <button class="btn btn-primary" id="btn-add-rule">규칙 추가</button>
       </div>
       <div class="error-band" id="rules-error" hidden></div>
@@ -203,7 +203,7 @@
         </thead>
         <tbody id="rules-body"></tbody>
       </table>
-      <p class="empty-state" id="rules-empty" hidden>규칙이 없습니다. 상사가 자주 하는 지적을 규칙으로 추가해 보세요.</p>
+      <p class="empty-state" id="rules-empty" hidden>규칙이 없습니다. 자주 받는 지적을 규칙으로 추가해 보세요.</p>
 
       <!-- [규칙 추가]·[수정] 입력창 -->
       <dialog class="dialog" id="rule-dialog">
@@ -231,11 +231,18 @@
 
       <!-- [삭제] 확인 -->
       <dialog class="dialog" id="delete-dialog">
-        <p>이 규칙을 삭제할까요?</p>
-        <div class="dialog-actions">
-          <button type="button" class="btn btn-primary" id="btn-delete-confirm">삭제</button>
-          <button type="button" class="btn" id="btn-delete-cancel">취소</button>
-        </div>
+        <form method="dialog" id="delete-form">
+          <p>이 규칙을 삭제할까요?</p>
+          <div class="error-band" id="delete-error" hidden></div>
+          <label class="field">
+            <span>비밀번호</span>
+            <input type="password" id="delete-password" autocomplete="off">
+          </label>
+          <div class="dialog-actions">
+            <button type="submit" class="btn btn-primary" id="btn-delete-confirm" disabled>삭제</button>
+            <button type="button" class="btn" id="btn-delete-cancel">취소</button>
+          </div>
+        </form>
       </dialog>
     </section>
   </main>

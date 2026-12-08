@@ -720,7 +720,7 @@ input[type=checkbox] { accent-color: var(--navy); width: 15px; height: 15px; }
 }
 .dialog::backdrop { background: rgba(23, 32, 54, 0.45); backdrop-filter: blur(2px); }
 .dialog h3 { margin: 0 0 18px; font-size: 17px; color: var(--navy); }
-.dialog p { margin: 0 0 22px; }
+.dialog p { margin: 0 0 18px; }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
 .field span { font-weight: 700; color: var(--navy); font-size: 13px; }
 .field input {

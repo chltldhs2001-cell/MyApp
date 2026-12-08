@@ -940,16 +940,33 @@ async function saveRule(event) {
   await loadRules();
 }
 
-// [삭제] 확인
+// [삭제] 확인: 비밀번호가 맞아야 지운다
+const MSG_DELETE_PASSWORD_WRONG = "비밀번호가 맞지 않습니다";
+
 function openDeleteDialog(rule) {
   deletingRuleId = rule.id;
   hideError("rules-error");
+  hideError("delete-error");
+  const input = document.getElementById("delete-password");
+  input.value = "";
+  document.getElementById("btn-delete-confirm").disabled = true;
   document.getElementById("delete-dialog").showModal();
+  input.focus();
 }
 
-async function confirmDelete() {
+async function confirmDelete(event) {
+  event.preventDefault();
+  const input = document.getElementById("delete-password");
+  const button = document.getElementById("btn-delete-confirm");
+  button.disabled = true;
+  const result = await requestJson("DELETE", `/api/rules/${deletingRuleId}`, { password: input.value });
+  button.disabled = false;
+  if (!result.ok && result.message === MSG_DELETE_PASSWORD_WRONG) {
+    showError("delete-error", result.message);  // 창은 열어 두고 다시 입력
+    input.select();
+    return;
+  }
   document.getElementById("delete-dialog").close();
-  const result = await requestJson("DELETE", `/api/rules/${deletingRuleId}`);
   if (!result.ok) showError("rules-error", result.message);
   await loadRules();
 }
@@ -961,7 +978,10 @@ function setupRules() {
     document.getElementById(id).addEventListener("input", updateRuleSaveButton);
   });
   document.getElementById("btn-rule-cancel").addEventListener("click", () => document.getElementById("rule-dialog").close());
-  document.getElementById("btn-delete-confirm").addEventListener("click", confirmDelete);
+  document.getElementById("delete-form").addEventListener("submit", confirmDelete);
+  document.getElementById("delete-password").addEventListener("input", (event) => {
+    document.getElementById("btn-delete-confirm").disabled = event.target.value.trim() === "";
+  });
   document.getElementById("btn-delete-cancel").addEventListener("click", () => document.getElementById("delete-dialog").close());
 }
 
