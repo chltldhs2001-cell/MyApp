@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from app import ai, compare, db, docx_tracked, extract, style_check
+from app import ai, compare, db, docx_tracked, draft, extract, style_check
 
 logger = logging.getLogger(__name__)
 
@@ -290,6 +290,82 @@ def download_name(filename: str) -> str:
     """'원본이름_수정본.docx' (한글 파일명도 깨지지 않게)."""
     name = f"{Path(filename or '심사보고서').stem}_수정본.docx"
     return f"attachment; filename=\"tracked.docx\"; filename*=UTF-8''{quote(name)}"
+
+
+# ---------- F5 심사보고서 초안 작성 ----------
+
+MSG_DRAFT_FAILED = "초안을 만들지 못했습니다. 잠시 후 다시 시도해 주세요"
+MSG_DRAFT_NO_TEXT_PDF = "글자를 읽을 수 없는 PDF입니다(스캔/이미지). PPT 파일로 올려 주세요"
+# PRD에 없는 경우에 쓰는 문구
+MSG_DRAFT_DOWNLOAD_FAILED = "초안 워드를 만들지 못했습니다. 다시 시도해 주세요."
+
+
+@app.post("/api/draft")
+async def post_draft(ppt_file: UploadFile, template_file: UploadFile):
+    """F5: 영업팀 PPT 내용으로, 양식 워드의 목차를 따라 초안을 쓴다."""
+    try:
+        slides = await read_draft_slides(ppt_file)
+        template = read_draft_template(await read_docx_upload(template_file))
+    except (extract.ExtractError, draft.TemplateError) as error:
+        return fail(error.message)
+    try:
+        result = await run_in_threadpool(ai.write_draft, slides, template, db.list_rules())
+    except ai.AiError:
+        return fail(MSG_DRAFT_FAILED, status=502)
+    result["summary"] = draft.summarize(result["sections"])
+    result["demo"] = ai.demo_mode()
+    return ok(result)
+
+
+async def read_draft_slides(upload: UploadFile) -> list:
+    """PPT를 읽는다. 글자 없는 PDF 문구만 F5용으로 바꾼다."""
+    try:
+        return await read_slides(upload)
+    except extract.ExtractError as error:
+        if error.message == extract.MSG_NO_TEXT_PDF:
+            raise extract.ExtractError(MSG_DRAFT_NO_TEXT_PDF) from error
+        raise
+
+
+def read_draft_template(data: bytes):
+    try:
+        return draft.read_template(data)
+    except draft.TemplateError:
+        raise
+    except Exception as error:
+        raise extract.ExtractError(extract.MSG_UNREADABLE) from error
+
+
+@app.post("/api/draft/docx")
+async def post_draft_docx(template_file: UploadFile, content: str = Form(...), ppt_name: str = Form("")):
+    """초안을 양식 스타일로 쓴 새 워드를 돌려준다. 양식 파일은 그대로."""
+    try:
+        data = await read_docx_upload(template_file)
+        result = draft.build_draft_docx(data, parse_draft(content))
+    except extract.ExtractError as error:
+        return fail(error.message)
+    except Exception:
+        return fail(MSG_DRAFT_DOWNLOAD_FAILED)
+    return Response(result, media_type=DOCX_MEDIA, headers={
+        "Content-Disposition": attachment(f"{Path(ppt_name or '영업팀').stem}_심사보고서_초안.docx"),
+    })
+
+
+def parse_draft(raw: str) -> dict:
+    """화면에서 보낸 초안 {title, sections: [{heading, level, paragraphs: [{text}]}]}."""
+    item = json.loads(raw)
+    return {
+        "title": str(item.get("title", "")),
+        "sections": [
+            {"heading": str(s["heading"]), "level": int(s["level"]),
+             "paragraphs": [{"text": str(p["text"])} for p in s["paragraphs"]]}
+            for s in item["sections"]
+        ],
+    }
+
+
+def attachment(name: str) -> str:
+    return f"attachment; filename=\"draft.docx\"; filename*=UTF-8''{quote(name)}"
 
 
 # 정적 파일(화면)은 API 라우트 뒤에 둔다

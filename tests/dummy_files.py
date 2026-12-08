@@ -1,6 +1,6 @@
 """테스트용 가짜(더미) 심의보고서 파일을 만든다. 실제 딜 자료가 아니다.
 
-직접 실행하면 tests/dummy/ 에 old.pptx, new.pptx, report.docx 를 만든다 (화면에서 직접 올려 보기용).
+직접 실행하면 tests/dummy/ 에 old.pptx, new.pptx, report.docx, template.docx 를 만든다 (화면에서 직접 올려 보기용).
     .venv\\Scripts\\python.exe -m tests.dummy_files
 """
 
@@ -182,12 +182,52 @@ def build_docx(paragraphs=REPORT_PARAGRAPHS, table=REPORT_TABLE) -> bytes:
     return buffer.getvalue()
 
 
+# ---------- 워드 (가짜 양식 심사보고서, F5) ----------
+# 다른 가짜 딜(오피스)의 보고서. 목차는 제목 스타일, 본문은 일반 문단.
+# (수준, 글) — 수준 0은 문서 제목(Title), 1·2는 제목 1·2, None은 본문
+TEMPLATE_SPEC = [
+    (0, "가상 오피스 리파이낸싱 심사보고서"),
+    (1, "1. 사업 개요"),
+    (None, "본 건은 서울시 가상구 오피스 빌딩의 기존 대출을 상환하기 위한 리파이낸싱 건임."),
+    (None, "대상 건물은 지상 20층 규모이며 2015년 준공됨."),
+    (1, "2. 자금 조달 구조"),
+    (None, "선순위 대출 500억원과 자기자본 150억원으로 구성됨."),
+    (1, "3. 시장 현황"),
+    (2, "3.1 임대 시장"),
+    (None, "가상구 오피스 공실률은 5.1% 수준임."),
+    (1, "4. 주요 리스크"),
+    (None, "주요 임차인의 계약 만기가 2027년에 집중됨."),
+    (1, "5. 차주 및 보증인"),
+    (None, "차주는 가상자산운용이 설정한 부동산 펀드임."),
+    (1, "6. 심사 의견"),
+    (None, "담보 가치와 임대 수익을 고려할 때 상환 가능성이 높아 승인을 요청함."),
+]
+
+
+def build_template_docx(spec=TEMPLATE_SPEC) -> bytes:
+    from docx import Document
+
+    doc = Document()
+    for level, text in spec:
+        if level == 0:
+            doc.add_paragraph(text, style="Title")
+        elif level is None:
+            doc.add_paragraph(text)
+        else:
+            doc.add_heading(text, level=level)
+    doc.add_table(rows=1, cols=2).cell(0, 0).text = "양식 표 (초안에는 넣지 않음)"
+    buffer = io.BytesIO()
+    doc.save(buffer)
+    return buffer.getvalue()
+
+
 def write_dummy_files() -> Path:
     folder = Path(__file__).resolve().parent / "dummy"
     folder.mkdir(exist_ok=True)
     (folder / "old.pptx").write_bytes(build_pptx(OLD_DECK))
     (folder / "new.pptx").write_bytes(build_pptx(NEW_DECK))
     (folder / "report.docx").write_bytes(build_docx())
+    (folder / "template.docx").write_bytes(build_template_docx())
     return folder
 
 

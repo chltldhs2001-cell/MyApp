@@ -1,7 +1,7 @@
-// 심사보고서 도우미 화면 동작 (탭, 업로드 칸, F1 변경점 비교, F2 반영 위치 안내, F3 문장 점검, F4 스타일 규칙 관리)
+// 심사보고서 도우미 화면 동작 (탭, 업로드 칸, F5 초안 작성, F1 변경점 비교, F2 반영 위치 안내, F3 문장 점검, F4 스타일 규칙 관리)
 
 // 업로드 칸에 올린 파일 (칸 이름 → File)
-const files = { old: null, new: null, report: null, check: null };
+const files = { draftPpt: null, draftTemplate: null, old: null, new: null, report: null, check: null };
 
 const KIND_LABEL = { auto: "자동", ai: "AI" };
 
@@ -96,6 +96,116 @@ function setBusy(buttonId, busyId, busy) {
 async function postForm(url, formData) {
   const response = await fetch(url, { method: "POST", body: formData });
   return response.json();
+}
+
+// ---------- ⓪ 초안 작성 (F5) ----------
+
+const MSG_DRAFT_DOWNLOAD_FAILED = "초안 워드를 만들지 못했습니다. 다시 시도해 주세요.";
+const TODO_PATTERN = /\[확인 필요[^\]]*\]/g;
+
+let draftData = null;       // 마지막 초안
+let draftTemplate = null;   // 초안에 쓴 양식 워드 (내려받기에 다시 보냄)
+let draftPptName = "";
+
+async function runDraft() {
+  hideError("draft-error");
+  hideError("draft-ai-error");
+  setBusy("btn-draft", "draft-busy", true);
+  const form = new FormData();
+  form.append("ppt_file", files.draftPpt);
+  form.append("template_file", files.draftTemplate);
+  const used = { ppt: files.draftPpt, template: files.draftTemplate };
+  try {
+    const response = await fetch("/api/draft", { method: "POST", body: form });
+    const result = await response.json();
+    if (result.ok) {
+      draftTemplate = used.template;
+      draftPptName = used.ppt.name;
+      showDraft(result.data);
+    } else if (response.status === 502) {
+      document.getElementById("draft-ai-error").hidden = false;  // AI 실패: [다시 시도]
+    } else {
+      showError("draft-error", result.message);
+    }
+  } catch {
+    document.getElementById("draft-ai-error").hidden = false;
+  } finally {
+    setBusy("btn-draft", "draft-busy", false);
+  }
+}
+
+function showDraft(data) {
+  draftData = data;
+  document.getElementById("draft-empty").hidden = true;
+  document.getElementById("draft-output").hidden = false;
+  document.getElementById("draft-demo").hidden = !data.demo;
+  document.getElementById("draft-summary").textContent =
+    `목차 ${data.summary.sections}개 · 확인 필요 ${data.summary.todo}곳`;
+  document.getElementById("draft-title").textContent = data.title;
+  document.getElementById("draft-list").replaceChildren(...data.sections.map(draftSection));
+}
+
+function draftSection(section) {
+  const block = el("div", "draft-section");
+  const head = el("div", "draft-head");
+  head.append(el("h3", `level-${Math.min(section.level, 3)}`, section.heading), copyButton(sectionText(section)));
+  block.append(head);
+  section.paragraphs.forEach((paragraph) => {
+    block.append(todoParagraph(paragraph.text));
+    if (paragraph.slides.length) {
+      block.append(el("p", "draft-source", `근거: 슬라이드 ${paragraph.slides.join(", ")}`));
+    }
+  });
+  return block;
+}
+
+// "[확인 필요: …]"는 노란 배경으로 강조
+function todoParagraph(text) {
+  const p = el("p");
+  let pos = 0;
+  for (const match of text.matchAll(TODO_PATTERN)) {
+    p.append(document.createTextNode(text.slice(pos, match.index)), el("mark", "todo", match[0]));
+    pos = match.index + match[0].length;
+  }
+  p.append(document.createTextNode(text.slice(pos)));
+  return p;
+}
+
+function sectionText(section) {
+  return [section.heading, ...section.paragraphs.map((p) => p.text)].join("\n");
+}
+
+async function downloadDraft() {
+  if (!draftData || !draftTemplate) return;
+  hideError("draft-error");
+  const button = document.getElementById("btn-draft-download");
+  const busy = document.getElementById("draft-download-busy");
+  button.disabled = true;
+  busy.hidden = false;
+  const form = new FormData();
+  form.append("template_file", draftTemplate);
+  form.append("content", JSON.stringify(draftData));
+  form.append("ppt_name", draftPptName);
+  try {
+    const response = await fetch("/api/draft/docx", { method: "POST", body: form });
+    if (!response.ok) {
+      const result = await response.json();
+      showError("draft-error", result.message || MSG_DRAFT_DOWNLOAD_FAILED);
+      return;
+    }
+    saveBlob(await response.blob(), downloadFileName(response, "심사보고서_초안.docx"));
+  } catch {
+    showError("draft-error", MSG_DRAFT_DOWNLOAD_FAILED);
+  } finally {
+    button.disabled = false;
+    busy.hidden = true;
+  }
+}
+
+function setupDraft() {
+  document.getElementById("btn-draft").addEventListener("click", runDraft);
+  document.getElementById("btn-draft-retry").addEventListener("click", runDraft);
+  document.getElementById("btn-draft-download").addEventListener("click", downloadDraft);
 }
 
 // ---------- ① 변경점 비교 ----------
@@ -392,6 +502,7 @@ function hasCheckInput() {
 }
 
 function updateButtons() {
+  document.getElementById("btn-draft").disabled = !(files.draftPpt && files.draftTemplate);
   document.getElementById("btn-compare").disabled = !(files.old && files.new);
   document.getElementById("btn-reflect").disabled = !files.report;
   document.getElementById("btn-check").disabled = !hasCheckInput();
@@ -780,6 +891,7 @@ function setupRules() {
 // ---------- 시작 ----------
 
 setupTabs();
+setupDraft();
 setupSubtabs();
 setupCompare();
 setupReflect();

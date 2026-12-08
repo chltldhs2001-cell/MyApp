@@ -7,10 +7,11 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <!-- 상단: 앱 이름과 탭 3개 -->
+  <!-- 상단: 앱 이름과 탭 4개 -->
   <header class="topbar">
     <h1 class="app-name">심사보고서 도우미</h1>
     <nav class="tabs" role="tablist">
+      <button class="tab" data-tab="draft" role="tab">초안 작성</button>
       <button class="tab is-active" data-tab="compare" role="tab">변경점 비교</button>
       <button class="tab" data-tab="check" role="tab">문장 점검</button>
       <button class="tab" data-tab="rules" role="tab">스타일 규칙</button>
@@ -18,6 +19,46 @@
   </header>
 
   <main>
+    <!-- ⓪ 초안 작성 -->
+    <section class="screen" id="screen-draft" hidden>
+      <div class="upload-row">
+        <label class="dropzone" data-slot="draftPpt" data-error-box="draft-error">
+          <input type="file" accept=".pptx,.pdf" hidden>
+          <span class="dropzone-title">영업팀 PPT</span>
+          <span class="dropzone-file">끌어다 놓거나 눌러서 선택 (.pptx, .pdf)</span>
+        </label>
+        <label class="dropzone" data-slot="draftTemplate" data-error-box="draft-error">
+          <input type="file" accept=".docx" hidden>
+          <span class="dropzone-title">양식 심사보고서</span>
+          <span class="dropzone-file">끌어다 놓거나 눌러서 선택 (.docx)</span>
+        </label>
+        <div class="action-col">
+          <button class="btn btn-primary" id="btn-draft" disabled>초안 작성</button>
+        </div>
+      </div>
+      <span class="busy busy-wide" id="draft-busy" hidden><span class="progress"></span>초안을 작성하고 있습니다. 1~2분 걸릴 수 있습니다.</span>
+
+      <div class="result" id="draft-result">
+        <div class="error-band" id="draft-error" hidden></div>
+        <div class="error-band error-with-action" id="draft-ai-error" hidden>
+          <span>초안을 만들지 못했습니다. 잠시 후 다시 시도해 주세요</span>
+          <button class="btn btn-small" id="btn-draft-retry">다시 시도</button>
+        </div>
+        <p class="empty-state" id="draft-empty">영업팀 PPT와 양식으로 쓸 심사보고서를 올려 주세요.</p>
+        <div id="draft-output" hidden>
+          <div class="warning-band">AI가 쓴 초안입니다. 숫자와 사실은 반드시 PPT 원문과 대조하세요.</div>
+          <div class="warning-band" id="draft-demo" hidden>API 키가 없어 AI 대신 예시 제안을 보여 줍니다. 실제 AI 결과가 아닙니다.</div>
+          <p class="summary" id="draft-summary"></p>
+          <h2 class="draft-title" id="draft-title"></h2>
+          <div id="draft-list"></div>
+          <div class="sticky-bar">
+            <button class="btn btn-primary" id="btn-draft-download">초안 워드 내려받기</button>
+            <span class="busy" id="draft-download-busy" hidden><span class="progress"></span>처리 중…</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ① 변경점 비교 -->
     <section class="screen" id="screen-compare">
       <div class="upload-row">
